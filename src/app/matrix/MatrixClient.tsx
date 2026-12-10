@@ -596,37 +596,23 @@ export default function MatrixClient({
                   const summaryCells = (isAtStart: boolean) => (
                     <>
                       <td
-                        className={`p-2.5 text-right font-bold border-r border-slate-100 min-w-[85px] ${
-                          isCompleted
-                            ? 'text-emerald-800 bg-emerald-100/80'
-                            : 'text-blue-700 bg-blue-50/30'
+                        className={`p-2.5 text-right font-bold border-r border-slate-100 min-w-[85px] bg-blue-50/30 ${
+                          isCompleted ? 'text-emerald-600' : 'text-blue-700'
                         }`}
                       >
                         {row.totalInstalled.toLocaleString()}
                       </td>
-                      <td
-                        className={`p-2.5 text-right font-bold border-r border-slate-100 min-w-[85px] ${
-                          isCompleted
-                            ? 'text-emerald-900 bg-emerald-100/80'
-                            : 'text-slate-900 bg-slate-100/40'
-                        }`}
-                      >
+                      <td className="p-2.5 text-right font-bold border-r border-slate-100 min-w-[85px] text-slate-900 bg-slate-100/40">
                         {row.boq.toLocaleString()}
                       </td>
                       <td
                         className={`p-2.5 text-right border-r border-slate-100 min-w-[85px] ${
-                          isCompleted
-                            ? 'text-emerald-800 bg-emerald-50/80'
-                            : 'text-slate-600'
+                          isCompleted ? 'text-emerald-600 font-semibold' : 'text-slate-600'
                         }`}
                       >
                         {effectiveRemaining.toLocaleString()}
                       </td>
-                      <td
-                        className={`p-2.5 text-center border-r border-slate-100 min-w-[85px] ${
-                          isCompleted ? 'bg-emerald-50/80' : ''
-                        }`}
-                      >
+                      <td className="p-2.5 text-center border-r border-slate-100 min-w-[85px]">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             isCompleted
@@ -642,7 +628,7 @@ export default function MatrixClient({
                       <td
                         className={`p-2 text-center min-w-[140px] ${
                           isAtStart ? 'border-r border-slate-100' : ''
-                        } ${isCompleted ? 'bg-emerald-50/80' : ''}`}
+                        }`}
                       >
                         <select
                           value={currentStatus}
@@ -669,31 +655,19 @@ export default function MatrixClient({
                   return (
                     <tr
                       key={idx}
-                      className={`transition group ${
-                        isCompleted
-                          ? 'bg-emerald-50/70 hover:bg-emerald-100/70'
-                          : 'hover:bg-blue-50/30'
-                      }`}
+                      className="transition group hover:bg-blue-50/30"
                     >
                       <td
-                        className={`p-2.5 font-bold text-slate-900 border-r border-slate-200 w-[140px] min-w-[140px] max-w-[140px] sticky left-0 z-10 ${
-                          isCompleted ? 'bg-emerald-50 group-hover:bg-emerald-100' : 'bg-white group-hover:bg-slate-50'
+                        className={`p-2.5 font-bold text-slate-900 border-r border-slate-200 w-[140px] min-w-[140px] max-w-[140px] sticky left-0 z-10 bg-white group-hover:bg-slate-50 ${
+                          isCompleted ? 'border-l-4 border-l-emerald-500' : ''
                         }`}
                       >
                         {row.clusterName}
                       </td>
-                      <td
-                        className={`p-2.5 text-center border-r border-slate-100 text-slate-500 w-[64px] min-w-[64px] max-w-[64px] sticky left-[140px] z-10 ${
-                          isCompleted ? 'bg-emerald-50 group-hover:bg-emerald-100' : 'bg-white group-hover:bg-slate-50'
-                        }`}
-                      >
+                      <td className="p-2.5 text-center border-r border-slate-100 text-slate-500 w-[64px] min-w-[64px] max-w-[64px] sticky left-[140px] z-10 bg-white group-hover:bg-slate-50">
                         {row.homePasses || ''}
                       </td>
-                      <td
-                        className={`p-2.5 text-center border-r border-slate-100 w-[96px] min-w-[96px] max-w-[96px] sticky left-[204px] z-10 ${
-                          isCompleted ? 'bg-emerald-50 group-hover:bg-emerald-100' : 'bg-white group-hover:bg-slate-50'
-                        }`}
-                      >
+                      <td className="p-2.5 text-center border-r border-slate-100 w-[96px] min-w-[96px] max-w-[96px] sticky left-[204px] z-10 bg-white group-hover:bg-slate-50">
                         <span
                           className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                             row.scope === 'MAIN_FEEDER'
@@ -706,18 +680,10 @@ export default function MatrixClient({
                           {row.scope === 'MAIN_FEEDER' ? 'MF (100%)' : row.scope === 'SUBFEEDER' ? 'SF (30%)' : 'CLR (70%)'}
                         </span>
                       </td>
-                      <td
-                        className={`p-2.5 font-medium border-r border-slate-100 text-slate-800 w-[200px] min-w-[200px] max-w-[200px] sticky left-[300px] z-10 ${
-                          isCompleted ? 'bg-emerald-50 group-hover:bg-emerald-100' : 'bg-white group-hover:bg-slate-50'
-                        }`}
-                      >
+                      <td className="p-2.5 font-medium border-r border-slate-100 text-slate-800 w-[200px] min-w-[200px] max-w-[200px] sticky left-[300px] z-10 bg-white group-hover:bg-slate-50">
                         {row.itemName}
                       </td>
-                      <td
-                        className={`p-2.5 text-center border-r border-slate-100 text-slate-400 w-[64px] min-w-[64px] max-w-[64px] sticky left-[500px] z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.08)] ${
-                          isCompleted ? 'bg-emerald-50 group-hover:bg-emerald-100' : 'bg-white group-hover:bg-slate-50'
-                        }`}
-                      >
+                      <td className="p-2.5 text-center border-r border-slate-100 text-slate-400 w-[64px] min-w-[64px] max-w-[64px] sticky left-[500px] z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.08)] bg-white group-hover:bg-slate-50">
                         {row.unit}
                       </td>
 
@@ -741,10 +707,10 @@ export default function MatrixClient({
                                 ? 'cursor-pointer hover:bg-blue-100 hover:ring-2 hover:ring-blue-400'
                                 : ''
                             } ${
-                              isCompleted
-                                ? 'font-bold text-emerald-700 bg-emerald-50/80'
-                                : val
-                                ? 'font-bold text-blue-700 bg-blue-50/50'
+                              val
+                                ? isCompleted
+                                  ? 'font-bold text-emerald-600 bg-emerald-50/70'
+                                  : 'font-bold text-blue-700 bg-blue-50/50'
                                 : 'text-slate-300'
                             }`}
                           >

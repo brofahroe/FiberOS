@@ -368,7 +368,9 @@ html.dark .table-scrollbar::-webkit-scrollbar-thumb:hover {
 :where(html.dark) .bg-emerald-50,
 :where(html.dark) .bg-emerald-50\/70,
 :where(html.dark) .bg-emerald-50\/80,
-:where(html.dark) .bg-emerald-100 {
+:where(html.dark) .bg-emerald-100,
+:where(html.dark) .bg-emerald-100\/70,
+:where(html.dark) .bg-emerald-100\/80 {
   background-color: rgba(16, 185, 129, 0.16);
 }
 :where(html.dark) .border-emerald-200,
@@ -381,9 +383,11 @@ html.dark .table-scrollbar::-webkit-scrollbar-thumb:hover {
 }
 :where(html.dark) .text-emerald-700,
 :where(html.dark) .text-emerald-800,
+:where(html.dark) .text-emerald-900,
 :where(html.dark) .text-emerald-950 {
   color: #6ee7b7;
 }
+.dark .hover\:bg-emerald-50:hover,
 .dark .hover\:bg-emerald-100:hover {
   background-color: rgba(16, 185, 129, 0.25);
 }
