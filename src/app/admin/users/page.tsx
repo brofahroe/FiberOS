@@ -1,7 +1,6 @@
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
-import { ensureDefaultUsers } from '@/lib/authServer';
 import {
   DEFAULT_USER_CITY,
   normalizeAllowedCities,
@@ -25,8 +24,6 @@ export default async function AdminUsersPage() {
   if (currentUser.role !== 'ADMIN') {
     redirect('/');
   }
-
-  await ensureDefaultUsers();
 
   const [dbUsers, dbClusters] = await Promise.all([
     prisma.user.findMany({

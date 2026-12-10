@@ -12,80 +12,53 @@ function hashPassword(plain) {
   return `${salt}:${derived}`;
 }
 
-const DEFAULT_ACCOUNTS = [
-  {
-    username: 'Admin',
-    fullName: 'Administrator',
-    jobTitle: 'Administrator',
-    role: 'ADMIN',
-    password: 'Admin123',
-    mustChangePassword: false,
-  },
-  {
-    username: 'Kamal',
-    fullName: 'Kamal',
-    jobTitle: 'Pengawas Lapangan',
-    role: 'USER',
-    password: 'Password123',
-    mustChangePassword: true,
-  },
-  {
-    username: 'Sigit',
-    fullName: 'Sigit',
-    jobTitle: 'Pengawas Lapangan',
-    role: 'USER',
-    password: 'Password123',
-    mustChangePassword: true,
-  },
-  {
-    username: 'Fahrudin',
-    fullName: 'Fahrudin',
-    jobTitle: 'Pengawas Lapangan',
-    role: 'USER',
-    password: 'Password123',
-    mustChangePassword: true,
-  },
-  {
-    username: 'Yanuar',
-    fullName: 'Yanuar',
-    jobTitle: 'Pengawas Lapangan',
-    role: 'USER',
-    password: 'Password123',
-    mustChangePassword: true,
-  },
-  {
-    username: 'Danang',
-    fullName: 'Danang',
-    jobTitle: 'Pengawas Lapangan',
-    role: 'USER',
-    password: 'Password123',
-    mustChangePassword: true,
-  },
-];
-
 async function main() {
-  console.log('--- Ensuring default FiberOS users in database ---');
-  const existing = await prisma.user.findMany({ select: { username: true } });
-  const existingSet = new Set(existing.map((u) => u.username.trim().toLowerCase()));
+  const username = process.env.BOOTSTRAP_ADMIN_USERNAME?.trim();
+  const password = process.env.BOOTSTRAP_ADMIN_PASSWORD || '';
 
-  let createdCount = 0;
-  for (const acc of DEFAULT_ACCOUNTS) {
-    if (existingSet.has(acc.username.toLowerCase())) continue;
-    await prisma.user.create({
-      data: {
-        username: acc.username,
-        fullName: acc.fullName,
-        jobTitle: acc.jobTitle,
-        role: acc.role,
-        passwordHash: hashPassword(acc.password),
-        mustChangePassword: acc.mustChangePassword,
-      },
-    });
-    console.log(`Created default user: ${acc.username} (${acc.role})`);
-    createdCount++;
+  if (!username || username.length < 3 || /\s/.test(username)) {
+    throw new Error('BOOTSTRAP_ADMIN_USERNAME is required and must not contain spaces.');
+  }
+  if (password.length < 12) {
+    throw new Error('BOOTSTRAP_ADMIN_PASSWORD must be at least 12 characters.');
   }
 
-  console.log(`--- Default users check finished (${createdCount} created) ---`);
+  const existing = await prisma.user.findFirst({
+    where: { username: { equals: username, mode: 'insensitive' } },
+    select: { id: true },
+  });
+  if (existing) {
+    console.log(`Bootstrap admin "${username}" already exists. No changes made.`);
+    return;
+  }
+
+  await prisma.user.create({
+    data: {
+      username,
+      fullName: 'Administrator',
+      jobTitle: 'Administrator',
+      role: 'ADMIN',
+      permissions: JSON.stringify({
+        dashboardView: true,
+        dailyInputView: true,
+        dailyInputCreate: true,
+        dailyInputEditScope: 'ALL',
+        matrixView: true,
+        matrixExport: true,
+        matrixEditStatus: true,
+        sitelistView: true,
+        sitelistManage: true,
+        importBoq: true,
+        clustersView: true,
+        clustersEdit: true,
+      }),
+      allowedCities: JSON.stringify(['ALL']),
+      passwordHash: hashPassword(password),
+      mustChangePassword: true,
+    },
+  });
+
+  console.log(`Created bootstrap admin "${username}". Password change is required on first login.`);
 }
 
 main()

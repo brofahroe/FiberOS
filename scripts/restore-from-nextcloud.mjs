@@ -2,10 +2,14 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-const NEXTCLOUD_URL = (process.env.NEXTCLOUD_URL || 'https://drive.gciconnect.my.id').replace(/\/$/, '');
-const NEXTCLOUD_USER = process.env.NEXTCLOUD_USER || 'gcibot';
-const NEXTCLOUD_PASSWORD = process.env.NEXTCLOUD_PASSWORD || 'Gcidesign#1';
+const NEXTCLOUD_URL = process.env.NEXTCLOUD_URL?.trim().replace(/\/$/, '');
+const NEXTCLOUD_USER = process.env.NEXTCLOUD_USER?.trim();
+const NEXTCLOUD_PASSWORD = process.env.NEXTCLOUD_PASSWORD;
 const NEXTCLOUD_DIR = (process.env.NEXTCLOUD_DIR || 'foto-imple').replace(/^\/|\/$/g, '');
+
+if (!NEXTCLOUD_URL || !NEXTCLOUD_USER || !NEXTCLOUD_PASSWORD) {
+  throw new Error('NEXTCLOUD_URL, NEXTCLOUD_USER, and NEXTCLOUD_PASSWORD are required.');
+}
 
 const authHeader = `Basic ${Buffer.from(`${NEXTCLOUD_USER}:${NEXTCLOUD_PASSWORD}`).toString('base64')}`;
 const davBaseUrl = `${NEXTCLOUD_URL}/remote.php/dav/files/${encodeURIComponent(NEXTCLOUD_USER)}`;

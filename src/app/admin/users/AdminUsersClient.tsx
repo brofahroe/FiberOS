@@ -56,7 +56,7 @@ export default function AdminUsersClient({
     ...PRESET_PENGAWAS,
   });
   const [createAllowedCities, setCreateAllowedCities] = useState<string[]>([DEFAULT_USER_CITY]);
-  const [password, setPassword] = useState('Password123');
+  const [password, setPassword] = useState('');
   const [mustChangePassword, setMustChangePassword] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -73,7 +73,7 @@ export default function AdminUsersClient({
 
   // Reset password state
   const [resetTargetId, setResetTargetId] = useState<string | null>(null);
-  const [resetPasswordVal, setResetPasswordVal] = useState('Password123');
+  const [resetPasswordVal, setResetPasswordVal] = useState('');
   const [resetMustChange, setResetMustChange] = useState(true);
   const [resetting, setResetting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -103,7 +103,7 @@ export default function AdminUsersClient({
       setRole('USER');
       setCreatePermissions({ ...PRESET_PENGAWAS });
       setCreateAllowedCities([DEFAULT_USER_CITY]);
-      setPassword('Password123');
+      setPassword('');
       setMustChangePassword(true);
       setFeedback({ type: 'success', text: res.message || 'User berhasil dibuat.' });
       router.refresh();
@@ -487,7 +487,7 @@ export default function AdminUsersClient({
                           setResetTargetId(null);
                         } else {
                           setResetTargetId(u.id);
-                          setResetPasswordVal('Password123');
+                          setResetPasswordVal('');
                           setResetMustChange(true);
                         }
                       }}

@@ -3,50 +3,54 @@
 import { useEffect, useState } from 'react';
 import { Download, X } from 'lucide-react';
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+interface NavigatorWithStandalone extends Navigator {
+  standalone?: boolean;
+}
+
 export default function PwaRegister() {
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showInstallBanner, setShowInstallBanner] = useState<boolean>(false);
   const [isInstalled, setIsInstalled] = useState<boolean>(false);
 
   useEffect(() => {
-    // 1. Register Service Worker
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker
-          .register('/sw.js')
-          .then((reg) => {
-            console.log('PWA: Service Worker registered with scope:', reg.scope);
-            reg.update().catch(() => {});
-          })
-          .catch((err) => {
-            console.error('PWA: Service Worker registration failed:', err);
-          });
-      });
+    const registerServiceWorker = () => {
+      navigator.serviceWorker
+        .register('/sw.js')
+        .then((registration) => {
+          registration.update().catch(() => {});
+        })
+        .catch((error) => {
+          console.error('PWA: Service Worker registration failed:', error);
+        });
+    };
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', registerServiceWorker, { once: true });
     }
 
-    // 2. Ensure screen orientation is unlocked so mobile PWA can auto-rotate to landscape
-    if (typeof window !== 'undefined') {
-      try {
-        (window.screen?.orientation as { unlock?: () => void } | undefined)?.unlock?.();
-      } catch {
-        // Ignore on browsers where Screen Orientation unlock is unsupported
-      }
-
-      const isStandalone =
-        window.matchMedia('(display-mode: standalone)').matches ||
-        (window.navigator as any).standalone === true;
-      if (isStandalone) {
-        setIsInstalled(true);
-        return;
-      }
+    try {
+      window.screen?.orientation?.unlock?.();
+    } catch {
+      // Ignore unsupported orientation APIs.
     }
 
-    // 3. Listen for BeforeInstallPrompt event
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as NavigatorWithStandalone).standalone === true;
+    if (isStandalone) {
+      setIsInstalled(true);
+      return () => window.removeEventListener('load', registerServiceWorker);
+    }
+
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e);
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
 
-      // Check if user previously dismissed banner
       const dismissed = localStorage.getItem('fiberos_pwa_dismissed');
       if (!dismissed) {
         setShowInstallBanner(true);
@@ -55,15 +59,17 @@ export default function PwaRegister() {
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
 
-    window.addEventListener('appinstalled', () => {
+    const handleAppInstalled = () => {
       setIsInstalled(true);
       setShowInstallBanner(false);
       setDeferredPrompt(null);
-      console.log('PWA: FiberOS was successfully installed.');
-    });
+    };
+    window.addEventListener('appinstalled', handleAppInstalled);
 
     return () => {
+      window.removeEventListener('load', registerServiceWorker);
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
     };
   }, []);
 
@@ -87,7 +93,11 @@ export default function PwaRegister() {
   }
 
   return (
-    <div className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-6 sm:bottom-6 z-50 max-w-md animate-in slide-in-from-bottom duration-300">
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-6 sm:bottom-6 z-50 max-w-md animate-in slide-in-from-bottom duration-300"
+    >
       <div className="bg-slate-900 text-white p-4 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center justify-between gap-3.5 backdrop-blur-md">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-xl shrink-0 shadow-md shadow-blue-500/20">
@@ -117,6 +127,7 @@ export default function PwaRegister() {
             type="button"
             onClick={handleDismiss}
             title="Tutup pemberitahuan"
+            aria-label="Tutup pemberitahuan instalasi"
             className="p-1.5 text-slate-400 hover:text-slate-200 rounded-lg hover:bg-slate-800 transition"
           >
             <X className="w-4 h-4" />

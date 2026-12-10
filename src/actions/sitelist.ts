@@ -468,6 +468,14 @@ export async function createOrActivateSitelistCluster(input: {
           include: { workItems: true },
         });
 
+    if (
+      existing &&
+      (!canAccessCity(currentUser, existing.kabupaten) ||
+        !canAccessCity(currentUser, input.kabupaten))
+    ) {
+      return { success: false, error: 'Akses wilayah Kota ditolak.' };
+    }
+
     // If user chose "Belum Aktif" (isActive === false), deactivate/delete the cluster from active DB
     if (input.isActive === false) {
       if (existing) {
@@ -903,7 +911,7 @@ export async function parseSitelistFile(
     }
 
     const existingClusters = await prisma.cluster.findMany({
-      select: { id: true, name: true, code: true, emrSiteCode: true },
+      select: { id: true, name: true, code: true, emrSiteCode: true, kabupaten: true },
     });
 
     const rowMap = new Map<string, ParsedSitelistImportRow>();
@@ -954,6 +962,12 @@ export async function parseSitelistFile(
           (emrSiteCode !== '-' && cEmr === emrSiteCode.toLowerCase())
         );
       });
+      if (matched && !canAccessCity(currentUser, matched.kabupaten)) {
+        return {
+          success: false,
+          error: `Akses ditolak: Cluster "${shortName}" berada di wilayah yang tidak Anda kelola.`,
+        };
+      }
 
       rowMap.set(shortName, {
         rowNumber: r + 1,
@@ -1053,6 +1067,12 @@ export async function commitSitelistImport(input: {
           (row.clusterId && (c.code || '').trim().toLowerCase() === row.clusterId.toLowerCase())
         );
       });
+      if (existing && !canAccessCity(currentUser, existing.kabupaten)) {
+        return {
+          success: false,
+          error: `Akses ditolak: Cluster "${shortName}" berada di wilayah yang tidak Anda kelola.`,
+        };
+      }
 
       const resolvedKota = row.kota.trim() || fallbackKota;
       const resolvedStartDate = row.startImpleDate.trim()

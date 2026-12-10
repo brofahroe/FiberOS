@@ -6,14 +6,15 @@ services:
     container_name: fiberos-app
     restart: always
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - ./public/uploads:/app/public/uploads
     environment:
       - NODE_ENV=production
       - DATABASE_URL=${DATABASE_URL}
-      - NEXTCLOUD_URL=${NEXTCLOUD_URL:-https://drive.gciconnect.my.id}
-      - NEXTCLOUD_USER=${NEXTCLOUD_USER:-gcibot}
-      - NEXTCLOUD_PASSWORD=${NEXTCLOUD_PASSWORD:-Gcidesign#1}
+      - AUTH_SECRET=${AUTH_SECRET:?AUTH_SECRET is required}
+      - NEXTCLOUD_URL=${NEXTCLOUD_URL:?NEXTCLOUD_URL is required}
+      - NEXTCLOUD_USER=${NEXTCLOUD_USER:?NEXTCLOUD_USER is required}
+      - NEXTCLOUD_PASSWORD=${NEXTCLOUD_PASSWORD:?NEXTCLOUD_PASSWORD is required}
       - NEXTCLOUD_DIR=${NEXTCLOUD_DIR:-foto-imple}
-      - NEXTCLOUD_SHARE_TOKEN=${NEXTCLOUD_SHARE_TOKEN:-G6okGDyWRpAoYq3}
+      - FORCE_HTTPS=true

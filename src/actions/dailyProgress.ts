@@ -2,7 +2,10 @@
 
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
-import { uploadFileToNextcloud } from '@/lib/nextcloud';
+import {
+  getAllowedPhotoRemotePath,
+  uploadFileToNextcloud,
+} from '@/lib/nextcloud';
 import { backupDatabaseToNextcloud, ensureDatabaseRestoredFromNextcloud } from '@/lib/dbSync';
 import sitelistData from '@/data/sitelist.json';
 import { DEFAULT_BOQ_WORK_ITEMS, sortWorkItems } from '@/lib/progressCalculator';
@@ -10,6 +13,7 @@ import { getCurrentUser } from '@/lib/auth';
 import {
   canAccessCity,
   canEditOrDeleteDailyReport,
+  hasAllCitiesAccess,
   hasAnyDailyInputAccess,
 } from '@/lib/permissions';
 import {
@@ -20,6 +24,43 @@ import {
 } from '@/lib/timPelaksana';
 
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+
+function decodeImageDataUrl(dataUrl: string): { mimeType: string; buffer: Buffer } | null {
+  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl);
+  if (!match) return null;
+
+  const mimeType = match[1];
+  const buffer = Buffer.from(match[2], 'base64');
+  if (buffer.length === 0 || buffer.length > MAX_PHOTO_BYTES) return null;
+  if (buffer.toString('base64') !== match[2]) return null;
+
+  const isJpeg = buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  const isPng =
+    buffer.length >= 8 &&
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a;
+  const isWebp =
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('ascii') === 'WEBP';
+
+  if (
+    (mimeType === 'image/jpeg' && !isJpeg) ||
+    (mimeType === 'image/png' && !isPng) ||
+    (mimeType === 'image/webp' && !isWebp)
+  ) {
+    return null;
+  }
+
+  return { mimeType, buffer };
+}
 
 function normalizeToDdMmmYy(dateStr: string): string {
   const trimmed = (dateStr || '').trim();
@@ -271,6 +312,35 @@ export async function submitDailyProgress(data: {
     }
     const targetClusterId = resolvedCluster.id;
 
+    if (!Array.isArray(data.items) || data.items.length === 0) {
+      return { success: false, error: 'Minimal satu item pekerjaan wajib dipilih.' };
+    }
+
+    const workItemIds = Array.from(new Set(data.items.map((item) => item.workItemId)));
+    if (
+      workItemIds.some((id) => !id || typeof id !== 'string') ||
+      data.items.some(
+        (item) => !Number.isFinite(item.quantity) || item.quantity < 0
+      )
+    ) {
+      return { success: false, error: 'Data item progres tidak valid.' };
+    }
+
+    const targetWorkItems = await prisma.workItem.findMany({
+      where: {
+        id: { in: workItemIds },
+        clusterId: targetClusterId,
+      },
+      select: { id: true, itemName: true, status: true },
+    });
+    if (targetWorkItems.length !== workItemIds.length) {
+      return {
+        success: false,
+        error: 'Terdapat item pekerjaan yang tidak termasuk dalam cluster tujuan.',
+      };
+    }
+    const workItemsById = new Map(targetWorkItems.map((item) => [item.id, item]));
+
     const canonicalDate = normalizeToDdMmmYy(data.reportDate);
     const dateVariants = getDateVariants(data.reportDate);
 
@@ -307,10 +377,8 @@ export async function submitDailyProgress(data: {
     for (const item of data.items) {
       const prevQty = existingQtyMap.get(item.workItemId) || 0;
       if (item.quantity > prevQty) {
-        const workItem = await prisma.workItem.findUnique({
-          where: { id: item.workItemId },
-        });
-        if (workItem && workItem.status === 'DONE') {
+        const workItem = workItemsById.get(item.workItemId);
+        if (workItem?.status === 'DONE') {
           return {
             success: false,
             error: `Item "${workItem.itemName}" sudah berstatus DONE (Final) dan tidak boleh ada penambahan volume lagi.`,
@@ -325,40 +393,38 @@ export async function submitDailyProgress(data: {
       for (let i = 0; i < data.photoBase64List.length; i++) {
         const photoStr = data.photoBase64List[i];
 
-        // If it's already an uploaded URL from a previous save, keep it
-        if (photoStr.startsWith('/api/photos/') || photoStr.startsWith('http')) {
+        if (photoStr.startsWith('/api/photos/')) {
+          const allowedPhoto = getAllowedPhotoRemotePath(photoStr.slice('/api/photos/'.length));
+          if (!allowedPhoto || allowedPhoto.clusterId !== targetClusterId) {
+            return { success: false, error: 'Path foto tidak valid untuk cluster ini.' };
+          }
           savedPhotoPaths.push(photoStr);
           continue;
         }
 
-        const matches = photoStr.match(/^data:([A-Za-z-+/]+);base64,(.+)$/);
-        if (matches && matches.length === 3) {
-          const mimeType = matches[1];
-          const ext = mimeType.includes('png') ? 'png' : 'jpg';
-          const buffer = Buffer.from(matches[2], 'base64');
+        const decodedImage = decodeImageDataUrl(photoStr);
+        if (decodedImage) {
+          const ext =
+            decodedImage.mimeType === 'image/png'
+              ? 'png'
+              : decodedImage.mimeType === 'image/webp'
+              ? 'webp'
+              : 'jpg';
           const fileName = `doc-${Date.now()}-${i}.${ext}`;
 
-          try {
-            // Upload to Nextcloud under foto-imple/[clusterId]
-            const uploadRes = await uploadFileToNextcloud({
-              buffer,
-              fileName,
-              subFolder: targetClusterId,
-              contentType: mimeType,
-            });
+          const uploadRes = await uploadFileToNextcloud({
+            buffer: decodedImage.buffer,
+            fileName,
+            subFolder: targetClusterId,
+            contentType: decodedImage.mimeType,
+          });
 
-            if (uploadRes.success) {
-              savedPhotoPaths.push(uploadRes.url);
-            } else {
-              console.warn('Nextcloud upload failed, using fallback:', uploadRes.error);
-              savedPhotoPaths.push(photoStr);
-            }
-          } catch (err) {
-            console.error('Nextcloud upload error:', err);
-            savedPhotoPaths.push(photoStr);
+          if (!uploadRes.success) {
+            return { success: false, error: uploadRes.error || 'Gagal mengunggah foto.' };
           }
+          savedPhotoPaths.push(uploadRes.url);
         } else {
-          savedPhotoPaths.push(photoStr);
+          return { success: false, error: 'Format foto tidak didukung atau file rusak.' };
         }
       }
     }
@@ -634,6 +700,17 @@ export async function updateDailyCellProgress(
     });
     if (!targetCluster || !canAccessCity(currentUser, targetCluster.kabupaten)) {
       return { success: false, error: 'Akses wilayah Kota ditolak.' };
+    }
+
+    const targetWorkItem = await prisma.workItem.findFirst({
+      where: { id: workItemId, clusterId },
+      select: { id: true },
+    });
+    if (!targetWorkItem) {
+      return {
+        success: false,
+        error: 'Item pekerjaan tidak termasuk dalam cluster tujuan.',
+      };
     }
 
     const canonicalDate = normalizeToDdMmmYy(reportDate);
@@ -973,15 +1050,41 @@ export async function renameDailyReportTeam(input: {
 
 export async function getDailyReportsHistory(limit: number = 50) {
   try {
+    const currentUser = await getCurrentUser();
+    if (!currentUser || !hasAnyDailyInputAccess(currentUser.permissions)) {
+      return { success: false, reports: [], error: 'Akses ditolak.' };
+    }
+
+    const safeLimit = Number.isInteger(limit)
+      ? Math.min(Math.max(limit, 1), 100)
+      : 50;
+    const cityFilter = hasAllCitiesAccess(currentUser)
+      ? {}
+      : { cluster: { kabupaten: { in: currentUser.allowedCities } } };
+
     const reports = await prisma.dailyReport.findMany({
-      take: limit,
+      where: cityFilter,
+      take: safeLimit,
       orderBy: { createdAt: 'desc' },
-      include: {
+      select: {
+        id: true,
+        clusterId: true,
+        reportDate: true,
+        reporterName: true,
+        teamName: true,
+        weather: true,
+        notes: true,
+        photos: true,
+        createdAt: true,
+        updatedAt: true,
         cluster: {
-          select: { id: true, name: true },
+          select: { id: true, name: true, kabupaten: true },
         },
         items: {
-          include: {
+          select: {
+            id: true,
+            workItemId: true,
+            quantity: true,
             workItem: {
               select: { itemName: true, unit: true, scope: true, category: true },
             },

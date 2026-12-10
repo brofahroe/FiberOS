@@ -89,7 +89,7 @@ export default function Navbar({ currentUser }: { currentUser: SessionUser | nul
           {/* Desktop Nav + User Actions */}
           <div className="flex items-center gap-2">
             {!currentUser.mustChangePassword && (
-              <nav className="hidden md:flex items-center gap-1">
+              <nav aria-label="Navigasi utama" className="hidden md:flex items-center gap-1">
                 {navLinks.map((link) => {
                   const Icon = link.icon;
                   const isActive = pathname === link.href;
@@ -97,6 +97,7 @@ export default function Navbar({ currentUser }: { currentUser: SessionUser | nul
                     <Link
                       key={link.href}
                       href={link.href}
+                      aria-current={isActive ? 'page' : undefined}
                       className={`flex items-center gap-1.5 px-2.5 lg:px-3.5 py-2 rounded-lg text-sm font-medium transition-all ${
                         link.highlight
                           ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-500/30'
@@ -174,7 +175,10 @@ export default function Navbar({ currentUser }: { currentUser: SessionUser | nul
 
       {/* Mobile Bottom Navigation Bar */}
       {!currentUser.mustChangePassword && (
-        <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex justify-around items-center shadow-lg">
+        <nav
+          aria-label="Navigasi utama mobile"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex justify-around items-center shadow-lg"
+        >
           {navLinks.map((link) => {
             const Icon = link.icon;
             const isActive = pathname === link.href;
@@ -182,6 +186,7 @@ export default function Navbar({ currentUser }: { currentUser: SessionUser | nul
               <Link
                 key={link.href}
                 href={link.href}
+                aria-current={isActive ? 'page' : undefined}
                 className={`flex flex-col items-center py-1 px-2 rounded-lg text-[11px] font-medium transition-all ${
                   link.highlight && isActive
                     ? 'text-blue-600 dark:text-blue-400 font-bold'
@@ -197,7 +202,7 @@ export default function Navbar({ currentUser }: { currentUser: SessionUser | nul
               </Link>
             );
           })}
-        </div>
+        </nav>
       )}
     </header>
   );

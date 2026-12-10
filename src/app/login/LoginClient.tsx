@@ -68,7 +68,11 @@ export default function LoginClient({ redirectTo }: { redirectTo?: string }) {
         </div>
 
         {error && (
-          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center gap-2.5">
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center gap-2.5"
+          >
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             <span>{error}</span>
           </div>
@@ -133,6 +137,7 @@ export default function LoginClient({ redirectTo }: { redirectTo?: string }) {
           <button
             type="submit"
             disabled={submitting}
+            aria-busy={submitting}
             className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md shadow-blue-500/20 transition transform active:scale-[0.99] disabled:opacity-60"
           >
             {submitting ? (

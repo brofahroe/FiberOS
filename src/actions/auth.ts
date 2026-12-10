@@ -10,7 +10,6 @@ import {
   type UserPermissions,
 } from '@/lib/permissions';
 import {
-  ensureDefaultUsers,
   hashPassword,
   setSessionCookieForUser,
   verifyPassword,
@@ -38,8 +37,6 @@ export async function loginAction(data: {
   }
 
   try {
-    await ensureDefaultUsers();
-
     const dbUser = await prisma.user.findFirst({
       where: {
         username: {

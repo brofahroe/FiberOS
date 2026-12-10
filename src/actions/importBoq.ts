@@ -475,7 +475,16 @@ export async function parseSampleBoqFile(
       return { success: false, error: 'Akses ditolak: Anda tidak memiliki izin Impor BOQ.' };
     }
 
-    const filePath = path.resolve(filename);
+    const allowedSampleFiles = new Set([
+      'BLA000190 KELURAHAN NGRAHO BLORA_BOQ_APD(CLUSTER).xlsx',
+      'BLA000190 SF-KELURAHAN NGRAHO BLORA_BOQ_APD(SUBFEEDER).xlsx',
+    ]);
+    const safeFilename = path.basename(filename);
+    if (!allowedSampleFiles.has(safeFilename) || safeFilename !== filename) {
+      return { success: false, error: 'File contoh tidak diizinkan.' };
+    }
+
+    const filePath = path.resolve(process.cwd(), safeFilename);
     if (!fs.existsSync(filePath)) {
       return { success: false, error: `File ${filename} tidak ditemukan.` };
     }

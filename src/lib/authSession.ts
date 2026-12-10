@@ -20,11 +20,16 @@ export interface SessionUser extends SessionTokenUser {
 }
 
 function getAuthSecret(): string {
-  return (
-    process.env.AUTH_SECRET ||
-    process.env.DATABASE_URL ||
-    'fiberos-blora-rollout-session-key-2026'
-  );
+  const configuredSecret = process.env.AUTH_SECRET?.trim();
+  if (configuredSecret && configuredSecret.length >= 32) {
+    return configuredSecret;
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('AUTH_SECRET must be configured with at least 32 characters in production.');
+  }
+
+  return 'fiberos-local-development-session-secret';
 }
 
 function bytesToBase64Url(bytes: Uint8Array): string {

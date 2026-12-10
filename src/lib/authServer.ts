@@ -1,77 +1,11 @@
 import crypto from 'crypto';
 import { cookies, headers } from 'next/headers';
-import { prisma } from '@/lib/prisma';
-import {
-  ALL_CITIES_TOKEN,
-  DEFAULT_USER_CITY,
-  FULL_PERMISSIONS,
-  PRESET_PENGAWAS,
-  type UserRole,
-} from '@/lib/permissions';
 import {
   SESSION_COOKIE_NAME,
   SESSION_MAX_AGE_SECONDS,
   signSessionToken,
   type SessionTokenUser,
 } from '@/lib/authSession';
-
-const DEFAULT_ACCOUNTS: ReadonlyArray<{
-  username: string;
-  fullName: string;
-  jobTitle: string;
-  role: UserRole;
-  password: string;
-  mustChangePassword: boolean;
-}> = [
-  {
-    username: 'Admin',
-    fullName: 'Administrator',
-    jobTitle: 'Administrator',
-    role: 'ADMIN',
-    password: 'Admin123',
-    mustChangePassword: false,
-  },
-  {
-    username: 'Kamal',
-    fullName: 'Kamal',
-    jobTitle: 'Pengawas Lapangan',
-    role: 'USER',
-    password: 'Password123',
-    mustChangePassword: true,
-  },
-  {
-    username: 'Sigit',
-    fullName: 'Sigit',
-    jobTitle: 'Pengawas Lapangan',
-    role: 'USER',
-    password: 'Password123',
-    mustChangePassword: true,
-  },
-  {
-    username: 'Fahrudin',
-    fullName: 'Fahrudin',
-    jobTitle: 'Pengawas Lapangan',
-    role: 'USER',
-    password: 'Password123',
-    mustChangePassword: true,
-  },
-  {
-    username: 'Yanuar',
-    fullName: 'Yanuar',
-    jobTitle: 'Pengawas Lapangan',
-    role: 'USER',
-    password: 'Password123',
-    mustChangePassword: true,
-  },
-  {
-    username: 'Danang',
-    fullName: 'Danang',
-    jobTitle: 'Pengawas Lapangan',
-    role: 'USER',
-    password: 'Password123',
-    mustChangePassword: true,
-  },
-];
 
 export function hashPassword(plain: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -94,43 +28,15 @@ export function verifyPassword(plain: string, storedHash: string): boolean {
   }
 }
 
-let defaultUsersEnsured = false;
-
-export async function ensureDefaultUsers(): Promise<void> {
-  if (defaultUsersEnsured) return;
-
-  const existingUsers = await prisma.user.findMany({
-    select: { username: true },
-  });
-  const existingSet = new Set(existingUsers.map((u) => u.username.trim().toLowerCase()));
-
-  for (const acc of DEFAULT_ACCOUNTS) {
-    if (existingSet.has(acc.username.toLowerCase())) continue;
-    await prisma.user.create({
-      data: {
-        username: acc.username,
-        fullName: acc.fullName,
-        jobTitle: acc.jobTitle,
-        role: acc.role,
-        permissions: JSON.stringify(acc.role === 'ADMIN' ? FULL_PERMISSIONS : PRESET_PENGAWAS),
-        allowedCities: JSON.stringify(
-          acc.role === 'ADMIN' ? [ALL_CITIES_TOKEN] : [DEFAULT_USER_CITY]
-        ),
-        passwordHash: hashPassword(acc.password),
-        mustChangePassword: acc.mustChangePassword,
-      },
-    });
-  }
-
-  defaultUsersEnsured = true;
-}
-
 export async function setSessionCookieForUser(user: SessionTokenUser): Promise<void> {
   const token = await signSessionToken(user);
   const reqHeaders = headers();
   const forwardedProto = reqHeaders.get('x-forwarded-proto') || '';
   const origin = reqHeaders.get('origin') || '';
-  const isHttps = forwardedProto.includes('https') || origin.startsWith('https://');
+  const isHttps =
+    process.env.NODE_ENV === 'production' ||
+    forwardedProto.includes('https') ||
+    origin.startsWith('https://');
 
   cookies().set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,

@@ -9,6 +9,7 @@
     "lint": "next lint",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
+    "seed-users": "node scripts/seed-users.mjs",
     "seed": "node scripts/seed.mjs"
   },
   "dependencies": {

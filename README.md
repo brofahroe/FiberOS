@@ -39,6 +39,8 @@ Aplikasi modern untuk monitoring, pelaporan progres harian, dan manajemen BOQ pr
 ## 🛠️ Cara Menjalankan Aplikasi
 
 ### 1. Menjalankan di Komputer Lokal
+Salin `.env.example` menjadi `.env`, lalu isi `DATABASE_URL`, `AUTH_SECRET`, dan kredensial Nextcloud. `AUTH_SECRET` wajib memiliki minimal 32 karakter.
+
 Jalankan ESLint untuk memeriksa kode:
 ```bash
 npm run lint
@@ -50,6 +52,14 @@ npm run dev
 ```
 Buka browser di: `http://localhost:3000`
 
+Untuk membuat administrator awal yang aman, jalankan:
+
+```bash
+BOOTSTRAP_ADMIN_USERNAME=admin BOOTSTRAP_ADMIN_PASSWORD='password-aman-minimal-12-karakter' npm run seed-users
+```
+
+Akunnya wajib mengganti password pada login pertama. Jangan menggunakan password default atau menyimpan kredensial bootstrap di source code.
+
 ### 2. Mengakses dari HP Teknisi Lapangan (Dalam 1 Jaringan Wi-Fi / Hotspot)
 Jalankan server dengan host bind `0.0.0.0`:
 ```bash
@@ -58,11 +68,15 @@ npm run dev -- -H 0.0.0.0
 Lalu di HP teknisi, buka browser Chrome/Safari dan akses:
 `http://<IP_KOMPUTER_ANDA>:3000` (contoh: `http://192.168.1.50:3000`)
 
+### 3. Deployment Produksi
+
+Deployment produksi wajib menggunakan HTTPS melalui reverse proxy/TLS terminator. Docker Compose hanya mem-bind aplikasi ke `127.0.0.1:3000` dan akan gagal jika `AUTH_SECRET`, `NEXTCLOUD_URL`, `NEXTCLOUD_USER`, atau `NEXTCLOUD_PASSWORD` belum disediakan.
+
 ---
 
 ## 🗄️ Basis Data
 
-- Basis data menggunakan **SQLite** via **Prisma ORM** yang tersimpan di file `prisma/fiberos.db`.
+- Basis data menggunakan **PostgreSQL** melalui **Prisma ORM** dan dikonfigurasi melalui `DATABASE_URL`.
 - Seluruh data 15 Cluster proyek *Kedungtuban Blora* beserta histori progres harian sudah tersimpan secara lengkap di dalam database.
 - Untuk mengulang migrasi atau reset data awal dari file spreadsheet:
   ```bash
