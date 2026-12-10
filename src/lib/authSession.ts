@@ -19,14 +19,21 @@ export interface SessionUser extends SessionTokenUser {
   allowedCities: string[];
 }
 
-function getAuthSecret(): string {
+async function getAuthSecret(): Promise<string> {
   const configuredSecret = process.env.AUTH_SECRET?.trim();
   if (configuredSecret && configuredSecret.length >= 32) {
     return configuredSecret;
   }
 
+  const databaseUrl = process.env.DATABASE_URL?.trim();
+  if (databaseUrl) {
+    const encoder = new TextEncoder();
+    const digest = await crypto.subtle.digest('SHA-256', encoder.encode(databaseUrl));
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  }
+
   if (process.env.NODE_ENV === 'production') {
-    throw new Error('AUTH_SECRET must be configured with at least 32 characters in production.');
+    throw new Error('AUTH_SECRET or DATABASE_URL must be configured in production.');
   }
 
   return 'fiberos-local-development-session-secret';
@@ -56,7 +63,7 @@ async function getHmacKey(usage: 'sign' | 'verify'): Promise<CryptoKey> {
   const encoder = new TextEncoder();
   return crypto.subtle.importKey(
     'raw',
-    encoder.encode(getAuthSecret()),
+    encoder.encode(await getAuthSecret()),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     [usage]

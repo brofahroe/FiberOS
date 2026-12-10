@@ -25,7 +25,9 @@ function isPublicAssetOrLogin(pathname: string): boolean {
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
-  const forceHttps = process.env.FORCE_HTTPS === 'true' || process.env.NODE_ENV === 'production';
+  const forceHttps =
+    process.env.FORCE_HTTPS === 'true' ||
+    (process.env.FORCE_HTTPS !== 'false' && process.env.NODE_ENV === 'production');
 
   if (forceHttps && forwardedProto !== 'https' && request.nextUrl.protocol !== 'https:') {
     const httpsUrl = new URL(request.url);

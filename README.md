@@ -39,7 +39,7 @@ Aplikasi modern untuk monitoring, pelaporan progres harian, dan manajemen BOQ pr
 ## 🛠️ Cara Menjalankan Aplikasi
 
 ### 1. Menjalankan di Komputer Lokal
-Salin `.env.example` menjadi `.env`, lalu isi `DATABASE_URL`, `AUTH_SECRET`, dan kredensial Nextcloud. `AUTH_SECRET` wajib memiliki minimal 32 karakter.
+Salin `.env.example` menjadi `.env`, lalu isi `DATABASE_URL`, `AUTH_SECRET`, dan kredensial Nextcloud. `AUTH_SECRET` wajib memiliki minimal 32 karakter. Jika tidak disetel, aplikasi menggunakan digest aman dari `DATABASE_URL` agar session tetap stabil, tetapi `AUTH_SECRET` khusus tetap direkomendasikan untuk produksi.
 
 Jalankan ESLint untuk memeriksa kode:
 ```bash
